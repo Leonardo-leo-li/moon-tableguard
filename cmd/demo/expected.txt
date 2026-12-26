@@ -1,0 +1,2 @@
+UNKNOWN_REFERENCE row=3 col=2 parent=0
+AMBIGUOUS_REFERENCE row=4 col=2 parent=3
