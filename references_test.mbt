@@ -49,14 +49,15 @@ test "missing cell, empty string and unknown reference are distinct" {
 ///|
 test "invalid reference headers do not cause cascades" {
   let issues = @moon-tableguard.audit_references(
-    [["sku"], ["Z"], ["Z"]], "sku", [["id", "id"]], "id",
+    [["sku"], ["Z"], ["Z"]],
+    "sku",
+    [["id", "id"]],
+    "id",
   )
   assert_eq(issues.length(), 1)
   assert_eq(issues[0].code, "AMBIGUOUS_PARENT_HEADER")
   assert_eq(issues[0].column, 2)
-  let both = @moon-tableguard.audit_references(
-    [["x", "x"]], "x", [], "y",
-  )
+  let both = @moon-tableguard.audit_references([["x", "x"]], "x", [], "y")
   assert_eq(both.length(), 2)
   assert_eq(both[0].code, "AMBIGUOUS_CHILD_HEADER")
   assert_eq(both[1].code, "MISSING_PARENT_HEADER")

@@ -1,6 +1,8 @@
 # MoonTableGuard
 
-Check a CSV or TSV import before a spreadsheet, database or analysis script changes the data. This MoonBit library keeps identifiers such as `001` and `1` distinct and reports duplicate keys by row number without printing their values.
+Check a CSV or TSV import before a spreadsheet, database or analysis script changes the data. This MoonBit library keeps identifiers such as `001` and `1` distinct. It also previews which links would change **if both columns lost their leading zeros**. Reports identify records and match counts without printing cell values.
+
+For example, an order with SKU `7` has no exact match in a catalog containing only `007`. Converting both to numbers silently creates a link. If the catalog also contains `7`, that same conversion turns one correct match into two candidates. [See the four cases and the API](DECIMAL.md).
 
 ## Try it
 
@@ -46,8 +48,25 @@ This prints `DUPLICATE_KEY`. The issue points from logical record 3 back to reco
 - Each issue has a code, a one-based record and column, and a related record for duplicate keys. Zero means that a location does not apply. Multiple absent required headers currently share the same location.
 - The library works in memory. It performs no type inference, correction, file I/O or network requests. It has no third-party dependencies.
 
+## Optional offline viewer
+
+Run the following commands in the repository root with MoonBit and Node.js 20 or newer.
+
+```sh
+moon build --target js --release preview
+node tools/check-preview.cjs
+node tools/build-demo.cjs
+node tools/check-viewer.cjs
+```
+
+Open `_build/MoonTableGuard.html` directly in a browser. The Chinese-language viewer accepts two pasted tables or UTF-8 files up to 2 MiB each. Select the delimiters and key column names, then click **开始预检**. Use **下载脱敏报告** to export a TSV of all findings. Data is processed in the browser. The page has no external scripts and does not store table data. The unbuilt template in `tools/` needs the compiled MoonBit core.
+
+The viewer runs the same library as the command-line tests. Its example tables are synthetic. Exact errors and hypothetical changes are reported separately. One record can have both.
+
 ## Development
 
-The suite includes ten parser and table checks plus five cross-table tests. It was built with assistance from ChatGPT, including parser design, code, fixtures and tests. All sample records are synthetic. This is an independent implementation in MoonBit.
+Run `moon fmt --check`, `moon check`, `moon build`, `moon test` and `moon test --target js`. The JavaScript check compares 512 deterministic table pairs with a separate nested-loop reference and checks a 20,000-row join. To inspect the distribution locally, run `moon package --list`.
+
+This is an independent MoonBit implementation. ChatGPT and Codex assisted with design, code, tests, the viewer and documentation. No third-party CSV or matching implementation was copied. The optional viewer embeds code produced by the official [MoonBit toolchain](https://www.moonbitlang.com/download/) and its [core library](https://github.com/moonbitlang/core). The repository contains source and build scripts, not a hosted service.
 
 [MIT license](LICENSE)
