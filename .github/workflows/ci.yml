@@ -22,6 +22,7 @@ jobs:
       - name: Check, build and test
         run: |
           moon version --all
+          moon fmt --check
           moon check
           moon build
           moon test
@@ -29,3 +30,12 @@ jobs:
         run: |
           moon run cmd/demo > "$RUNNER_TEMP/actual.txt"
           diff -u cmd/demo/expected.txt "$RUNNER_TEMP/actual.txt"
+      - name: Exercise the JavaScript export and compare with an independent join
+        run: |
+          moon test --target js
+          moon build --target js --release preview
+          node tools/check-preview.cjs
+          node tools/build-demo.cjs
+          node tools/check-viewer.cjs
+      - name: Check the local package without publishing
+        run: moon package --list
