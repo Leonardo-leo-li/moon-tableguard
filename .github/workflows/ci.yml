@@ -19,8 +19,13 @@ jobs:
           curl -fsSL --retry 3 https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install-moonbit.sh"
           bash "$RUNNER_TEMP/install-moonbit.sh"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-      - name: Check library and tests
+      - name: Check, build and test
         run: |
           moon version --all
           moon check
+          moon build
           moon test
+      - name: Verify example output
+        run: |
+          moon run cmd/demo > "$RUNNER_TEMP/actual.txt"
+          diff -u cmd/demo/expected.txt "$RUNNER_TEMP/actual.txt"
