@@ -1,0 +1,9 @@
+import {
+  "Leonardo-leo-li/moon-tableguard" @guard,
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "cjs" } },
+)
