@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>MoonTableGuard · 编号导入预检</title>
+<style>
+:root{color-scheme:light;--ink:#142f3d;--muted:#516977;--teal:#006953;--line:#d7e0df;--bg:#f3f6f4;--paper:white;--warm:#964814;--blue:#145b85}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.6}header{background:#102f3e;color:white}.bar,main{width:min(1176px,94vw);margin:auto}.bar,.actions,.titleline,.filters,.chips{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.bar{padding:16px 0;justify-content:space-between}.brand{font-size:20px;font-weight:720;letter-spacing:.1px;display:flex;gap:10px;align-items:center}.shield{width:31px;height:33px;color:#9ae1bf}.local{font-size:13px;color:#cff5df}.local:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#72d7a8}main{padding:24px 0 36px}.titleline{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,35px);letter-spacing:-.7px;line-height:1.35}h2{font-size:18px}.intro{margin:7px 0 16px;color:var(--muted)}button,select,input,textarea{font:inherit;color:inherit}button,select,input{padding:7px 11px;background:white;border:1px solid #bacbc9;border-radius:7px;line-height:1.45}button,select{cursor:pointer}button:hover{background:#edf6f3;border-color:var(--teal)}button:disabled{opacity:.48;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #5aa8cf;outline-offset:2px}.primary{color:white;background:var(--teal);border-color:var(--teal);padding:10px 24px;font-weight:650}.primary:hover{background:#004f40}.box{background:var(--paper);border:1px solid var(--line);border-radius:13px}.two{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.sheet{padding:16px;min-width:0}.sheet h2,.sheet .inputs{display:flex;align-items:center;gap:8px}.sheet h2:before{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;font:bold 14px 'Consolas',monospace;color:#135487;background:#dfeef9;content:"A"}.sheet+ .sheet h2:before{color:var(--teal);background:#e2f4ec;content:"B"}.inputs{margin:12px 0;flex-wrap:wrap}.inputs label{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted)}.inputs .col{flex:1;min-width:155px}.col input{width:90px;flex:1;min-width:0;color:var(--ink)}.sheet textarea{resize:vertical;display:block;width:100%;height:148px;border:1px solid var(--line);background:#f8faf9;white-space:pre;tab-size:12;line-height:24px;padding:10px 13px;border-radius:8px;font-family:Consolas,"Microsoft YaHei",monospace;font-size:14px}.sheet button{font-size:13px}.actions{margin:15px 0}.actions span{flex:1;min-width:160px;color:var(--muted);font-size:13px}.results{padding:17px 18px}#status{color:var(--muted);font-size:14px}#status.error{color:#972d1a}#status.ok{color:var(--teal)}.filters{gap:6px;margin:13px 0}.filters button{font-size:14px;flex-shrink:0;padding:6px 11px}.filters [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}.chips{gap:7px}.scroll{overflow-x:auto;border-top:1px solid var(--line)}table{width:100%;border-collapse:collapse;min-width:710px;font-size:14px;text-align:left}th{color:var(--muted);font-weight:600;font-size:13px;background:#f6f9f7}td,th{padding:9px 10px;border-bottom:1px solid #e6ece9;white-space:nowrap}td:last-child{white-space:normal;min-width:175px}td:first-child span{display:inline-block;padding:2px 8px;font-weight:600;border-radius:5px;background:#eaf1fa;color:var(--blue)}td:first-child .risk{color:var(--warm);background:#fff0d9}td:nth-child(2){font-weight:600}.sub{font:11px/1.5 Consolas,monospace;color:#617680;display:block;margin-top:2px}.muted{color:var(--muted);font-size:13px}.foot{padding:12px 1px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}.foot button{padding:4px 10px;font-size:13px}details{margin-top:14px;font-size:14px;color:var(--muted)}summary{cursor:pointer;color:var(--ink);font-weight:600}li{margin:5px 0}code{font-family:Consolas,monospace}#empty{padding:18px;text-align:center;color:var(--muted)}[hidden]{display:none!important}@media(max-width:730px){.two{grid-template-columns:1fr}.local{font-size:12px}.sheet{padding:12px}main{padding-top:15px}.actions span{order:3;flex-basis:100%}button,select{font-size:14px}.results{padding:12px}.sheet textarea{height:136px}.filters{gap:4px}.filters button{font-size:13px;padding:6px 7px}.bar{gap:6px}.titleline{gap:9px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><svg class="shield" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M16 2 29 7v10q-1 9-13 15Q4 26 3 17V7z"/><path d="M9 10h14M9 15h9M13 10v10m2-1 4 4 6-8"/></svg>MoonTableGuard</div><div class="local">MoonBit 本地运行 · 无网络请求</div></div></header>
+<main>
+<div class="titleline"><h1>导入前，先看编号会不会合并</h1><div class="chips"><select id="scenario" aria-label="示例数据"><option value="0">订单与商品编号</option><option value="1">样品与检测记录</option><option value="2">编号一致的两张表</option></select><button id="example">载入示例</button></div></div>
+<p class="intro">先按原文匹配两张表，再预演两边的纯数字编号都去掉前导零时，哪些记录会多匹配。不会修改源文件。</p>
+<div class="two">
+<div class="box sheet"><div class="titleline"><h2>明细表</h2><button id="readA">打开本地文件</button><input type="file" accept=".csv,.tsv,.txt" id="fileA" hidden></div>
+<div class="inputs"><label>格式<select id="fmtA"><option value="csv">CSV</option><option value="tsv">TSV</option></select></label><label class="col">引用列<input id="keyA" autocomplete="off" spellcheck="false"></label></div>
+<textarea id="rawA" spellcheck="false" autocomplete="off" aria-label="明细表数据" placeholder="在此粘贴带表头的数据"></textarea></div>
+<div class="box sheet"><div class="titleline"><h2>主表</h2><button id="readB">打开本地文件</button><input type="file" accept=".csv,.tsv,.txt" id="fileB" hidden></div>
+<div class="inputs"><label>格式<select id="fmtB"><option value="csv">CSV</option><option value="tsv">TSV</option></select></label><label class="col">唯一键<input id="keyB" autocomplete="off" spellcheck="false"></label></div>
+<textarea id="rawB" spellcheck="false" autocomplete="off" aria-label="主表数据" placeholder="每个编号应当只出现一次"></textarea></div>
+</div>
+<div class="actions"><button id="run" class="primary">开始预检</button><button id="clear">清空</button><span>支持 UTF-8 文件，每张表限 2 MiB。表头算第 1 条记录，引号内换行不增加记录数。</span><button id="save" disabled>下载脱敏报告</button></div>
+<section class="results box"><div class="titleline"><h2>逐条定位</h2><div id="status" role="status" aria-live="polite"></div></div>
+<div class="filters" id="filters"><button data-f="all" aria-pressed="true">全部</button><button data-f="exact" aria-pressed="false">已有问题</button><button data-f="key" aria-pressed="false">编号合并</button><button data-f="drift" aria-pressed="false">关联变化</button></div>
+<div class="scroll"><table id="grid"><thead><tr><th>检查项</th><th>发现</th><th>位置</th><th>关联记录</th><th>匹配条数</th><th>建议</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" hidden></div></div>
+<div class="foot"><div class="muted" id="note"></div><div class="chips" id="pager"><button id="prev">上一页</button><span class="muted" id="page"></span><button id="next">下一页</button></div></div>
+</section>
+<details><summary>为什么同一行可能有两项发现？</summary><ul>
+<li>原始数据中的“找不到编号”与转换后“误匹配”可以同时成立。报告数是发现条数，可能多于受影响的记录数。</li>
+<li>仅模拟 ASCII 纯数字去前导零，全零归为 0。不会把符号、小数、空格、全角数字或科学计数法当作整数，也不模拟任何特定表格软件的全部行为。</li>
+<li>关联变化显示第一条新增匹配所在的主表记录。重复键指向首次出现的位置。相同拼写的重复行不重复记作转换冲突。</li>
+<li>本页只在当前窗口内存中分析，导出报告仅含规则代码、记录位置和数量。使用真实数据前请确认你有处理权限，操作完毕后清空或关闭窗口。</li>
+</ul></details>
+<details><summary>开源许可与署名</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><!-- NOTICES --></pre></details>
+</main>
+<script>
+'use strict';
+const engine = {exports:{}};
+(function(module,exports){
+/* INLINE_COMPILED_CORE */
+})(engine,engine.exports);
+const byId=id=>document.getElementById(id);
+const samples=[
+  ['订单号,商品编号\nA01,001\nA02,1\nA03,7\nA04,08\nA05,004','商品编号','csv','编号\t品名\n001\t笔\n1\t笔芯\n007\t胶带\n004\t量杯\n004\t纸杯','编号','tsv'],
+  ['批次\t样品\n甲\t0004\n乙\t04\n丙\t004\n丁\tB04','样品','tsv','样品号,备注\n04,"首批\n复核"\n004,复测\nB04,对照','样品号','csv'],
+  ['流水,编号\n1,A1\n2,0008\n3,A1','编号','csv','ID,名称\nA1,蓝本\n0008,红本','ID','csv']
+];
+const codes={
+  DECIMAL_KEY_COLLISION:['不同编号将合并','在导入设置中将编号列保留为文本。'],
+  FALSE_MATCH:['原本缺失，转换后误匹配','确认明细编号是否真实存在，勿用去零补齐。'],
+  FALSE_AMBIGUITY:['缺失变为多条匹配','查清对应主表记录，保留原始编号。'],
+  NEW_AMBIGUITY:['唯一匹配变为多条','优先核对新增匹配记录，固定两边列类型。'],
+  EXPANDED_AMBIGUITY:['已有歧义进一步扩大','先处理主表重复，再检查转换规则。'],
+  UNKNOWN_REFERENCE:['主表中找不到编号','比对两边编号原文及有无漏行。'],
+  AMBIGUOUS_REFERENCE:['主表有多条匹配','核实关联的首条记录和同编号记录。'],
+  DUPLICATE_KEY:['唯一键重复','核对该行与首次出现的记录。'],
+  RAGGED_RECORD:['列数与表头不一致','检查分隔符、引号或缺列。'],
+  BLANK_KEY:['主表编号为空','补充唯一编号或移除无效行。'],
+  BLANK_REFERENCE:['引用编号为空','确认该明细是否需要关联。'],
+  MISSING_REFERENCE_CELL:['引用单元格缺失','补全该行的引用列。'],
+  BLANK_HEADER:['列名为空','补上表头。'],
+  DUPLICATE_HEADER:['列名重复','保证不同列具有不同的列名。']
+};
+const phases={CHILD:'明细结构',PARENT:'主表结构',EXACT:'原文匹配',KEY:'编号合并',DRIFT:'关联变化',SCHEMA:'表头检查'};
+const errors={'unterminated quoted field':'带引号的字段缺少结束引号','unexpected character after closing quote':'结束引号后存在其他字符','unexpected quote in unquoted field':'未加引号的字段内出现双引号'};
+let findings=[], phase='all', page=0, current=false, tsv='', reading=0;
+const limit=2*1024*1024, pageSize=30;
+const entries=['rawA','keyA','fmtA','rawB','keyB','fmtB'];
+const group=r=>r[0]==='DRIFT'?'drift':r[0]==='KEY'?'key':'exact';
+function status(text,kind=''){byId('status').textContent=text;byId('status').className=kind}
+function buildRow(r){
+  const [step,code,row,col,other,before,after]=r;
+  const tr=document.createElement('tr');
+  function cell(text){const e=document.createElement('td');e.textContent=text;tr.append(e);return e}
+  const chip=document.createElement('span');chip.textContent=phases[step];
+  if(group(r)!=='exact')chip.className='risk';cell('').append(chip);
+  const [name,advice]=codes[code]||(code.startsWith('AMBIGUOUS')?['关键列重名','给重复列改名，再运行预检。']:['找不到关键列','核对分隔符和完整列名，空格也参与匹配。']);
+  const tag=document.createElement('span');tag.className='sub';tag.textContent=code;cell(name).append(tag);
+  const master=step==='PARENT'||step==='KEY'||code.includes('PARENT_HEADER');
+  cell((master?'主表':'明细')+' 第 '+row+' 条'+(col==='0'?'':' · 列 '+col));
+  cell(other==='0'?'—':(step==='CHILD'?'明细':'主表')+' 第 '+other+' 条');
+  cell(before==='-'?'—':before+' → '+after);cell(advice);return tr;
+}
+function render(){
+  for(const b of document.querySelectorAll('[data-f]')){
+    b.dataset.label??=b.textContent;const f=b.dataset.f;
+    const count=f==='all'?findings.length:findings.filter(r=>group(r)===f).length;
+    b.textContent=b.dataset.label+' '+count;b.setAttribute('aria-pressed',String(f===phase));
+  }
+  const rows=findings.filter(r=>phase==='all'||phase===group(r)), pages=Math.ceil(rows.length/pageSize);
+  byId('rows').replaceChildren(...rows.slice(page*pageSize,(page+1)*pageSize).map(buildRow));
+  byId('empty').hidden=rows.length>0;byId('grid').hidden=!rows.length;
+  byId('empty').textContent=!current?'检查完成后，结果会出现在这里。':findings.length?'这一类没有发现。':'未发现结构、原文匹配或去零风险。';
+  byId('pager').hidden=pages<=1;byId('prev').disabled=page===0;byId('next').disabled=page+1>=pages;
+  byId('page').textContent=(page+1)+' / '+pages;
+  byId('note').textContent='下载报告包含全部检查项，不含原始编号或单元格内容。';
+  byId('save').disabled=!current||!findings.length;
+}
+function reset(message,kind=''){current=false;tsv='';findings=[];page=0;phase='all';status(message,kind);render()}
+function run(){
+  if(reading)return;
+  const [a,k,ka,b,h,kb]=entries.map(n=>byId(n).value);
+  if(!a||!b||!k||!h)return reset('请填入两张表和两个列名。','error');
+  if([a,b].some(s=>new Blob([s]).size>limit))return reset('单表超过 2 MiB，请缩小数据范围。','error');
+  try{
+    const text=engine.exports.preflight(a,ka==='tsv',k,b,kb==='tsv',h);
+    const [head,...lines]=text.trimEnd().split('\n');const [state,x,y]=head.split('\t');
+    if(state==='ERROR')return reset((x==='CHILD'?'明细表':'主表')+'解析失败，'+(errors[y]||'请检查输入')+'。','error');
+    if(state!=='OK'&&state!=='SCHEMA')throw Error('format');
+    findings=lines.map(s=>s.split('\t'));page=0;phase='all';current=true;
+    tsv='phase\tcode\trecord\tcolumn\trelated_record\texact_matches\tprojected_matches\n'+lines.join('\n')+'\n';
+    status(state==='SCHEMA'?'表头不明确，未进行逐行匹配。':'明细 '+x+' 条 · 主表 '+y+' 条 · 共 '+findings.length+' 项发现',state==='SCHEMA'?'error':findings.length?'':'ok');render();
+  }catch{reset('预检未完成，请检查文件大小和数据格式。','error')}
+}
+function sample(){if(reading)return;entries.forEach((k,i)=>byId(k).value=samples[+byId('scenario').value][i]);run()}
+for(const name of entries)byId(name).addEventListener('input',()=>reset('输入已变更，请重新预检。'));
+for(const side of ['A','B']){
+  const f=byId('file'+side);
+  byId('read'+side).onclick=()=>f.click();
+  f.onchange=async()=>{
+    const file=f.files[0];if(!file)return;f.value='';reading++;byId('run').disabled=true;
+    reset('正在读取文件…');
+    try{
+      if(file.size>limit)throw Error('size');
+      const value=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      byId('raw'+side).value=value;byId('fmt'+side).value=/\.tsv$/i.test(file.name)?'tsv':'csv';
+      reset('已读取，请核对列名和分隔符后预检。');
+    }catch{byId('raw'+side).value='';reset('文件读取失败，请提供 2 MiB 内的 UTF-8 文件。','error')}
+    finally{reading--;byId('run').disabled=reading>0}
+  }
+}
+byId('run').onclick=run;byId('example').onclick=sample;
+byId('clear').onclick=()=>{if(reading)return;for(const k of ['rawA','rawB','keyA','keyB'])byId(k).value='';reset('已清空。')};
+for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{phase=b.dataset.f;page=0;render()};
+byId('prev').onclick=()=>{page--;render()};byId('next').onclick=()=>{page++;render()};
+byId('save').onclick=()=>{if(!current||!findings.length)return;const a=document.createElement('a');const url=URL.createObjectURL(new Blob([tsv],{type:'text/tab-separated-values;charset=utf-8'}));a.href=url;a.download='tableguard-report.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+sample();
+</script>
+</body>
+</html>
