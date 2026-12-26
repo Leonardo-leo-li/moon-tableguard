@@ -1,0 +1,6 @@
+id,name,note
+001,A,"quoted, comma"
+002,B,"first line
+second line"
+001,C,duplicate
+003

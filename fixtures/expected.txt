@@ -1,0 +1,2 @@
+Logical record 4: DUPLICATE_KEY, column 1, first occurrence record 2.
+Logical record 5: RAGGED_RECORD.
