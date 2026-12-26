@@ -1,0 +1,36 @@
+// Generated file, DON'T EDIT IT
+package "Leonardo-leo-li/moon-tableguard"
+
+// Values
+pub fn audit_decimal_collisions(Array[Array[String]], String) -> Array[Issue]
+
+pub fn audit_decimal_references(Array[Array[String]], String, Array[Array[String]], String) -> Result[Array[ReferenceDrift], Array[Issue]]
+
+pub fn audit_references(Array[Array[String]], String, Array[Array[String]], String) -> Array[Issue]
+
+pub fn audit_table(Array[Array[String]], Array[String], String) -> Array[Issue]
+
+pub fn parse_table(String, Char) -> Result[Array[Array[String]], String]
+
+// Errors
+
+// Types and methods
+pub(all) struct Issue {
+  code : String
+  row : Int32
+  column : Int32
+  related_row : Int32
+}
+
+pub(all) struct ReferenceDrift {
+  code : String
+  row : Int32
+  column : Int32
+  related_row : Int32
+  exact_count : Int32
+  projected_count : Int32
+}
+
+// Type aliases
+
+// Traits
