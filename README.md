@@ -8,8 +8,19 @@ Install the [MoonBit toolchain](https://www.moonbitlang.com/download/), then run
 
 ```sh
 moon check
+moon build
 moon test
+moon run cmd/demo
 ```
+
+The demo checks a CSV order export against a TSV product catalog. It reports these two problems without revealing the order numbers or product codes.
+
+```text
+UNKNOWN_REFERENCE row=3 col=2 parent=0
+AMBIGUOUS_REFERENCE row=4 col=2 parent=3
+```
+
+One order points to a missing product. Another points to two catalog entries, the first on record 3. See [cross-table checks](REFERENCES.md) for the data and matching rules.
 
 A client can import `"Leonardo-leo-li/moon-tableguard" @guard` in its `moon.pkg` and check a string in memory.
 
@@ -37,6 +48,6 @@ This prints `DUPLICATE_KEY`. The issue points from logical record 3 back to reco
 
 ## Development
 
-The initial implementation includes ten tests. It was built with assistance from ChatGPT, including parser design, code, fixtures and tests. All sample records are synthetic. This is an independent implementation in MoonBit.
+The suite includes ten parser and table checks plus five cross-table tests. It was built with assistance from ChatGPT, including parser design, code, fixtures and tests. All sample records are synthetic. This is an independent implementation in MoonBit.
 
 [MIT license](LICENSE)
