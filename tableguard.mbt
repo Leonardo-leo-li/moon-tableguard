@@ -115,6 +115,7 @@ fn issue(
 // The first record is the header. Blank means empty text, not whitespace.
 // A missing or duplicate key header disables ambiguous key validation;
 // structural problems are still reported. Reports are deterministic.
+// An ambiguous key points to its second occurrence, even for three or more.
 pub fn audit_table(
   rows : Array[Array[String]],
   required_headers : Array[String],
@@ -128,7 +129,7 @@ pub fn audit_table(
   let headers = rows[0]
   let first_column : Map[String, Int32] = Map::from_array([])
   let mut key_col = -1
-  let mut key_ambiguous = false
+  let mut second_key_col = -1
   for i = 0; i < headers.length(); i = i + 1 {
     let h = headers[i]
     if h == "" {
@@ -142,8 +143,8 @@ pub fn audit_table(
     if key_header != "" && h == key_header {
       if key_col < 0 {
         key_col = i
-      } else {
-        key_ambiguous = true
+      } else if second_key_col < 0 {
+        second_key_col = i
       }
     }
   }
@@ -159,8 +160,8 @@ pub fn audit_table(
   if key_header != "" {
     if key_col < 0 {
       issues.push(issue("MISSING_KEY_HEADER", 1, 0, 0))
-    } else if key_ambiguous {
-      issues.push(issue("AMBIGUOUS_KEY_HEADER", 1, key_col + 1, 0))
+    } else if second_key_col >= 0 {
+      issues.push(issue("AMBIGUOUS_KEY_HEADER", 1, second_key_col + 1, 0))
     }
   }
   let first_key : Map[String, Int32] = Map::from_array([])
@@ -169,7 +170,7 @@ pub fn audit_table(
     if cells.length() != headers.length() {
       issues.push(issue("RAGGED_RECORD", r + 1, 0, 0))
     }
-    if key_col < 0 || key_ambiguous || key_col >= cells.length() {
+    if key_col < 0 || second_key_col >= 0 || key_col >= cells.length() {
       continue
     }
     let key = cells[key_col]
