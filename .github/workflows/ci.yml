@@ -43,3 +43,11 @@ jobs:
           node tools/check-viewer.cjs
       - name: Check the local package without publishing
         run: moon package --list
+      - name: Verify the new public API on two backends
+        run: |
+          moon run cmd/scoped > "$RUNNER_TEMP/out-default"
+          moon run --target js cmd/scoped > "$RUNNER_TEMP/out-js"
+          diff -u cmd/scoped/expected.txt "$RUNNER_TEMP/out-default"
+          diff -u cmd/scoped/expected.txt "$RUNNER_TEMP/out-js"
+      - name: Check results against an independent model
+        run: python3 -B tools/check_sqlite.py
