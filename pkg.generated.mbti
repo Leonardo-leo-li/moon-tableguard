@@ -2,6 +2,8 @@
 package "Leonardo-leo-li/moon-tableguard"
 
 // Values
+pub fn audit_composite(Array[Array[String]], Array[String], Array[Array[String]], Array[String]) -> Result[CompositeAudit, Array[Issue]]
+
 pub fn audit_decimal_collisions(Array[Array[String]], String) -> Array[Issue]
 
 pub fn audit_decimal_references(Array[Array[String]], String, Array[Array[String]], String) -> Result[Array[ReferenceDrift], Array[Issue]]
@@ -15,6 +17,13 @@ pub fn parse_table(String, Char) -> Result[Array[Array[String]], String]
 // Errors
 
 // Types and methods
+pub(all) struct CompositeAudit {
+  parent_keys : Array[Issue]
+  references : Array[Issue]
+  collisions : Array[Issue]
+  drift : Array[ReferenceDrift]
+}
+
 pub(all) struct Issue {
   code : String
   row : Int32

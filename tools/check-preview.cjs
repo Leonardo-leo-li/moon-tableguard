@@ -70,3 +70,5 @@ const report = preflight('id\n'+lookup,false,'id','id\n'+master,false,'id');
 assert.equal(report.match(/\tFALSE_MATCH\t/g)?.length, size);
 assert.ok(report.endsWith('DRIFT\tFALSE_MATCH\t20001\t1\t20001\t0\t1\n'));
 console.log('PASS: 512 reference joins, 4 delimiter pairs, 20,000 x 20,000 indexed lookup.');
+// The standard preview check also covers the two-column export.
+require('./check-scoped.cjs');

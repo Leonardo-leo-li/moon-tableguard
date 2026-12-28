@@ -4,6 +4,8 @@ package "Leonardo-leo-li/moon-tableguard/preview"
 // Values
 pub fn preflight(String, Bool, String, String, Bool, String) -> String
 
+pub fn preflight_scoped(String, Bool, String, String, Bool, String, String, String) -> String
+
 // Errors
 
 // Types and methods

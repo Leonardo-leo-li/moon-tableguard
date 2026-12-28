@@ -1,6 +1,6 @@
 name = "Leonardo-leo-li/moon-tableguard"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -10,4 +10,4 @@ license = "MIT"
 
 keywords = [ "csv", "tsv", "validation", "data-quality" ]
 
-description = "Check delimited tables, exact references and join changes from removing leading zeros."
+description = "Audit CSV/TSV imports, composite references and join changes caused by stripping leading zeros."
