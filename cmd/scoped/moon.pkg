@@ -1,0 +1,5 @@
+import {
+  "Leonardo-leo-li/moon-tableguard" @guard,
+}
+
+pkgtype(kind: "executable")

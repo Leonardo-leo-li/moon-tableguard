@@ -9,6 +9,7 @@ const engine = path.resolve(process.argv[2] || '_build/js/release/build/preview/
 const dest = path.resolve(process.argv[3] || '_build/MoonTableGuard.html');
 const script = fs.readFileSync(engine, 'utf8');
 if (typeof require(engine).preflight !== 'function') throw Error('Missing preflight export');
+if (typeof require(engine).preflight_scoped !== 'function') throw Error('Missing scoped export');
 if (/<\/script/i.test(script)) throw Error('Unexpected script terminator');
 const template = fs.readFileSync(path.join(root, 'tools', 'demo.html'), 'utf8');
 const marker = '/* INLINE_COMPILED_CORE */';

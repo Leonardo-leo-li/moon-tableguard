@@ -73,17 +73,7 @@ pub fn audit_decimal_references(
     // first row was already an exact match the second spelling must exist.
     let anchor = first[group]
     let witness = if parent[anchor][p] == key { other[group] } else { anchor }
-    let code = if before == 0 {
-      if after == 1 {
-        "FALSE_MATCH"
-      } else {
-        "FALSE_AMBIGUITY"
-      }
-    } else if before == 1 {
-      "NEW_AMBIGUITY"
-    } else {
-      "EXPANDED_AMBIGUITY"
-    }
+    let code = drift_code(before, after)
     changes.push({
       code,
       row: r + 1,
@@ -94,4 +84,19 @@ pub fn audit_decimal_references(
     })
   }
   Ok(changes)
+}
+
+///|
+fn drift_code(before : Int32, after : Int32) -> String {
+  if before == 0 {
+    if after == 1 {
+      "FALSE_MATCH"
+    } else {
+      "FALSE_AMBIGUITY"
+    }
+  } else if before == 1 {
+    "NEW_AMBIGUITY"
+  } else {
+    "EXPANDED_AMBIGUITY"
+  }
 }

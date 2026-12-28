@@ -13,16 +13,18 @@
 <body>
 <header><div class="bar"><div class="brand"><svg class="shield" viewBox="0 0 32 34" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M16 2 29 7v10q-1 9-13 15Q4 26 3 17V7z"/><path d="M9 10h14M9 15h9M13 10v10m2-1 4 4 6-8"/></svg>MoonTableGuard</div><div class="local">MoonBit 本地运行 · 无网络请求</div></div></header>
 <main>
-<div class="titleline"><h1>导入前，先看编号会不会合并</h1><div class="chips"><select id="scenario" aria-label="示例数据"><option value="0">订单与商品编号</option><option value="1">样品与检测记录</option><option value="2">编号一致的两张表</option></select><button id="example">载入示例</button></div></div>
+<div class="titleline"><h1>导入前，先看编号会不会合并</h1><div class="chips"><select id="scenario" aria-label="示例数据"><option value="0">订单与商品编号</option><option value="1">样品与检测记录</option><option value="2">编号一致的两张表</option><option value="3">门店不同，货号相同</option></select><button id="example">载入示例</button></div></div>
 <p class="intro">先按原文匹配两张表，再预演两边的纯数字编号都去掉前导零时，哪些记录会多匹配。不会修改源文件。</p>
 <div class="two">
 <div class="box sheet"><div class="titleline"><h2>明细表</h2><button id="readA">打开本地文件</button><input type="file" accept=".csv,.tsv,.txt" id="fileA" hidden></div>
-<div class="inputs"><label>格式<select id="fmtA"><option value="csv">CSV</option><option value="tsv">TSV</option></select></label><label class="col">引用列<input id="keyA" autocomplete="off" spellcheck="false"></label></div>
+<div class="inputs"><label>格式<select id="fmtA"><option value="csv">CSV</option><option value="tsv">TSV</option></select></label><label class="col">引用列<input id="keyA" autocomplete="off" spellcheck="false"></label><label class="col">范围列<input id="scopeA" aria-label="明细表范围列" placeholder="选填" autocomplete="off" spellcheck="false"></label></div>
 <textarea id="rawA" spellcheck="false" autocomplete="off" aria-label="明细表数据" placeholder="在此粘贴带表头的数据"></textarea></div>
 <div class="box sheet"><div class="titleline"><h2>主表</h2><button id="readB">打开本地文件</button><input type="file" accept=".csv,.tsv,.txt" id="fileB" hidden></div>
-<div class="inputs"><label>格式<select id="fmtB"><option value="csv">CSV</option><option value="tsv">TSV</option></select></label><label class="col">唯一键<input id="keyB" autocomplete="off" spellcheck="false"></label></div>
+<div class="inputs"><label>格式<select id="fmtB"><option value="csv">CSV</option><option value="tsv">TSV</option></select></label><label class="col">编号列<input id="keyB" autocomplete="off" spellcheck="false"></label><label class="col">范围列<input id="scopeB" aria-label="主表范围列" placeholder="选填" autocomplete="off" spellcheck="false"></label></div>
 <textarea id="rawB" spellcheck="false" autocomplete="off" aria-label="主表数据" placeholder="每个编号应当只出现一次"></textarea></div>
 </div>
+<p class="muted" style="margin-top:10px">同一个货号可以出现在不同门店时，两边都填写门店所在的范围列名。只在同一范围内匹配，范围值始终保留原文。两边留空则只按编号检查。</p>
+<p class="muted">多行字段请用“打开本地文件”保留原始换行。浏览器会把手动粘贴或编辑后的整张表的换行统一为 LF。若需区分 CR、CRLF 和 LF，请重新打开文件并保持文本框不变。</p>
 <div class="actions"><button id="run" class="primary">开始预检</button><button id="clear">清空</button><span>支持 UTF-8 文件，每张表限 2 MiB。表头算第 1 条记录，引号内换行不增加记录数。</span><button id="save" disabled>下载脱敏报告</button></div>
 <section class="results box"><div class="titleline"><h2>逐条定位</h2><div id="status" role="status" aria-live="polite"></div></div>
 <div class="filters" id="filters"><button data-f="all" aria-pressed="true">全部</button><button data-f="exact" aria-pressed="false">已有问题</button><button data-f="key" aria-pressed="false">编号合并</button><button data-f="drift" aria-pressed="false">关联变化</button></div>
@@ -47,7 +49,8 @@ const byId=id=>document.getElementById(id);
 const samples=[
   ['订单号,商品编号\nA01,001\nA02,1\nA03,7\nA04,08\nA05,004','商品编号','csv','编号\t品名\n001\t笔\n1\t笔芯\n007\t胶带\n004\t量杯\n004\t纸杯','编号','tsv'],
   ['批次\t样品\n甲\t0004\n乙\t04\n丙\t004\n丁\tB04','样品','tsv','样品号,备注\n04,"首批\n复核"\n004,复测\nB04,对照','样品号','csv'],
-  ['流水,编号\n1,A1\n2,0008\n3,A1','编号','csv','ID,名称\nA1,蓝本\n0008,红本','ID','csv']
+  ['流水,编号\n1,A1\n2,0008\n3,A1','编号','csv','ID,名称\nA1,蓝本\n0008,红本','ID','csv'],
+  ['门店,货号\n沪,7\n京,7\n深,7\n沪,8\n京,008','货号','csv','分店\t编号\n沪\t7\n京\t7\n沪\t008\n京\t008','编号','tsv','门店','分店']
 ];
 const codes={
   DECIMAL_KEY_COLLISION:['不同编号将合并','在导入设置中将编号列保留为文本。'],
@@ -59,8 +62,11 @@ const codes={
   AMBIGUOUS_REFERENCE:['主表有多条匹配','核实关联的首条记录和同编号记录。'],
   DUPLICATE_KEY:['唯一键重复','核对该行与首次出现的记录。'],
   RAGGED_RECORD:['列数与表头不一致','检查分隔符、引号或缺列。'],
-  BLANK_KEY:['主表编号为空','补充唯一编号或移除无效行。'],
-  BLANK_REFERENCE:['引用编号为空','确认该明细是否需要关联。'],
+  BLANK_KEY:['主表键值为空','核对对应列的范围值或编号。'],
+  BLANK_REFERENCE:['引用键值为空','核对明细表的范围值或编号。'],
+  MISSING_KEY_CELL:['主表键值缺列','补齐缺失的范围列或编号列。'],
+  REPEATED_CHILD_HEADER:['明细选列重复','请用不同列表示范围与编号。'],
+  REPEATED_PARENT_HEADER:['主表选列重复','请用不同列表示范围与编号。'],
   MISSING_REFERENCE_CELL:['引用单元格缺失','补全该行的引用列。'],
   BLANK_HEADER:['列名为空','补上表头。'],
   DUPLICATE_HEADER:['列名重复','保证不同列具有不同的列名。']
@@ -69,7 +75,17 @@ const phases={CHILD:'明细结构',PARENT:'主表结构',EXACT:'原文匹配',KE
 const errors={'unterminated quoted field':'带引号的字段缺少结束引号','unexpected character after closing quote':'结束引号后存在其他字符','unexpected quote in unquoted field':'未加引号的字段内出现双引号'};
 let findings=[], phase='all', page=0, current=false, tsv='', reading=0;
 const limit=2*1024*1024, pageSize=30;
-const entries=['rawA','keyA','fmtA','rawB','keyB','fmtB'];
+const entries=['rawA','keyA','fmtA','rawB','keyB','fmtB','scopeA','scopeB'];
+// A textarea normalizes CR and CRLF to LF. Keep decoded source separately
+// until this side is edited. A newer read or edit supersedes a pending read.
+const original=new Map(), revisions=new Map();
+function discard(key){
+  original.delete(key);
+  const next=(revisions.get(key)??0)+1;
+  revisions.set(key,next);
+  return next;
+}
+function discardBoth(){discard('rawA');discard('rawB')}
 const group=r=>r[0]==='DRIFT'?'drift':r[0]==='KEY'?'key':'exact';
 function status(text,kind=''){byId('status').textContent=text;byId('status').className=kind}
 function buildRow(r){
@@ -103,38 +119,53 @@ function render(){
 function reset(message,kind=''){current=false;tsv='';findings=[];page=0;phase='all';status(message,kind);render()}
 function run(){
   if(reading)return;
-  const [a,k,ka,b,h,kb]=entries.map(n=>byId(n).value);
+  const [a,k,ka,b,h,kb,sa,sb]=entries.map(n=>original.get(n)??byId(n).value);
   if(!a||!b||!k||!h)return reset('请填入两张表和两个列名。','error');
+  if(Boolean(sa)!==Boolean(sb))return reset('请同时填写两边的范围列名，或同时留空。','error');
   if([a,b].some(s=>new Blob([s]).size>limit))return reset('单表超过 2 MiB，请缩小数据范围。','error');
   try{
-    const text=engine.exports.preflight(a,ka==='tsv',k,b,kb==='tsv',h);
+    const args=[a,ka==='tsv',k,b,kb==='tsv',h];
+    const text=sa?engine.exports.preflight_scoped(...args,sa,sb):engine.exports.preflight(...args);
     const [head,...lines]=text.trimEnd().split('\n');const [state,x,y]=head.split('\t');
     if(state==='ERROR')return reset((x==='CHILD'?'明细表':'主表')+'解析失败，'+(errors[y]||'请检查输入')+'。','error');
     if(state!=='OK'&&state!=='SCHEMA')throw Error('format');
     findings=lines.map(s=>s.split('\t'));page=0;phase='all';current=true;
     tsv='phase\tcode\trecord\tcolumn\trelated_record\texact_matches\tprojected_matches\n'+lines.join('\n')+'\n';
-    status(state==='SCHEMA'?'表头不明确，未进行逐行匹配。':'明细 '+x+' 条 · 主表 '+y+' 条 · 共 '+findings.length+' 项发现',state==='SCHEMA'?'error':findings.length?'':'ok');render();
+    status(state==='SCHEMA'?'表头不明确，未进行逐行匹配。':(sa?'范围＋编号 · ':'')+'明细 '+x+' 条 · 主表 '+y+' 条 · 共 '+findings.length+' 项发现',state==='SCHEMA'?'error':findings.length?'':'ok');render();
   }catch{reset('预检未完成，请检查文件大小和数据格式。','error')}
 }
-function sample(){if(reading)return;entries.forEach((k,i)=>byId(k).value=samples[+byId('scenario').value][i]);run()}
-for(const name of entries)byId(name).addEventListener('input',()=>reset('输入已变更，请重新预检。'));
+function sample(){if(reading)return;discardBoth();entries.forEach((k,i)=>byId(k).value=samples[+byId('scenario').value][i]??'');run()}
+for(const name of entries)byId(name).addEventListener('input',()=>{
+  if(name==='rawA'||name==='rawB')discard(name);
+  reset('输入已变更，请重新预检。');
+});
 for(const side of ['A','B']){
   const f=byId('file'+side);
   byId('read'+side).onclick=()=>f.click();
   f.onchange=async()=>{
     const file=f.files[0];if(!file)return;f.value='';reading++;byId('run').disabled=true;
+    const key='raw'+side, revision=discard(key);
+    byId(key).value='';
     reset('正在读取文件…');
     try{
       if(file.size>limit)throw Error('size');
-      const value=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
-      byId('raw'+side).value=value;byId('fmt'+side).value=/\.tsv$/i.test(file.name)?'tsv':'csv';
-      reset('已读取，请核对列名和分隔符后预检。');
-    }catch{byId('raw'+side).value='';reset('文件读取失败，请提供 2 MiB 内的 UTF-8 文件。','error')}
+      // Let the MoonBit parser consume exactly one BOM, including when two
+      // are present. TextDecoder would otherwise consume the first one too.
+      const value=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+      if(revisions.get(key)!==revision)return;
+      byId(key).value=value;original.set(key,value);
+      byId('fmt'+side).value=/\.tsv$/i.test(file.name)?'tsv':'csv';
+      reset('已保留文件原文，请核对列名和分隔符后预检。');
+    }catch{
+      if(revisions.get(key)!==revision)return;
+      discard(key);byId(key).value='';
+      reset('文件读取失败，请提供 2 MiB 内的 UTF-8 文件。','error');
+    }
     finally{reading--;byId('run').disabled=reading>0}
   }
 }
 byId('run').onclick=run;byId('example').onclick=sample;
-byId('clear').onclick=()=>{if(reading)return;for(const k of ['rawA','rawB','keyA','keyB'])byId(k).value='';reset('已清空。')};
+byId('clear').onclick=()=>{discardBoth();for(const k of ['rawA','rawB','keyA','keyB','scopeA','scopeB'])byId(k).value='';reset('已清空。')};
 for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{phase=b.dataset.f;page=0;render()};
 byId('prev').onclick=()=>{page--;render()};byId('next').onclick=()=>{page++;render()};
 byId('save').onclick=()=>{if(!current||!findings.length)return;const a=document.createElement('a');const url=URL.createObjectURL(new Blob([tsv],{type:'text/tab-separated-values;charset=utf-8'}));a.href=url;a.download='tableguard-report.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};

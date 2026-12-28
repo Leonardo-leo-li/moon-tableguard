@@ -4,7 +4,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const html = fs.readFileSync(process.argv[2] || '_build/MoonTableGuard.html', 'utf8');
+const html = fs.readFileSync(process.argv[2] === '-' ? 0 :
+  process.argv[2] || '_build/MoonTableGuard.html', 'utf8');
 assert.match(html, /connect-src 'none'/);
 assert.match(html, /International Digital Economy Academy/);
 assert.doesNotMatch(html, /<script[^>]*src=|INLINE_COMPILED_CORE|<!-- NOTICES -->/i);
@@ -21,6 +22,14 @@ const filters = [...html.matchAll(/data-f="(\w+)"[^>]*>([^<]+)/g)].map(m=>({
   ...node(),dataset:{f:m[1]},textContent:m[2],
 }));
 const el = k=>{assert.ok(nodes.has(k),'expected element '+k);return nodes.get(k)};
+// The textarea value getter exposes LF even when a loaded file has CR/CRLF.
+for(const name of ['rawA','rawB']){
+  let display='';
+  Object.defineProperty(el(name),'value',{
+    get(){return display},
+    set(value){display=String(value).replace(/\r\n?/g,'\n')},
+  });
+}
 el('scenario').value='0';
 const document={getElementById:el,createElement:node,querySelectorAll:()=>filters};
 let download;
@@ -39,6 +48,17 @@ async function exercise() {
   assert.equal(text.trimEnd().split('\n').length,9);
   assert.doesNotMatch(text,/A0[1-5]|胶带|纸杯|007/);
   assert.match(text,/FALSE_MATCH/);
+  el('scenario').value='3';el('example').click();
+  assert.match(el('status').textContent,/范围＋编号 · 明细 5 条 · 主表 4 条 · 共 3 项/);
+  el('save').click();
+  const scoped=await download.text();
+  assert.doesNotMatch(scoped,/门店|分店|沪|京|深|008|AMBIGUOUS|DUPLICATE/);
+  assert.match(scoped,/DRIFT\tFALSE_MATCH\t5\t2\t4\t0\t1/);
+  el('scopeA').value='';el('scopeA').oninput();assert.equal(el('save').disabled,true);
+  el('run').click();assert.match(el('status').textContent,/同时填写/);
+  el('scopeA').value='货号';el('run').click();el('save').click();
+  assert.match(await download.text(),/REPEATED_CHILD_HEADER/);
+  el('clear').click();assert.equal(el('scopeB').value,'');assert.equal(el('scopeA').value,'');
   el('scenario').value='1';el('example').click();
   assert.match(el('status').textContent,/明细 4 条 · 主表 3 条/);
   el('scenario').value='2';el('example').click();
@@ -60,6 +80,80 @@ async function exercise() {
   el('fileB').files=[{name:'large.csv',size:2**22}];await el('fileB').onchange();
   assert.equal(el('rawB').value,'');assert.equal(el('save').disabled,true);
   el('clear').click();assert.equal(el('rawA').value,'');
+  await fileFidelity();
   console.log('PASS: offline samples, filters, export, errors, paging, file inputs and reset.');
+}
+async function fileFidelity(){
+  async function upload(side,text){
+    const bytes=typeof text==='string'?new TextEncoder().encode(text):text;
+    const file=el('file'+side);
+    file.files=[{name:'example.csv',size:bytes.length,arrayBuffer:async()=>bytes.buffer}];
+    await file.onchange();
+  }
+  function edit(name,value){el(name).value=value;el(name).oninput()}
+  function configure(){
+    edit('keyA','id');edit('keyB','id');edit('scopeA','scope');edit('scopeB','branch');
+  }
+  const child=sep=>'scope,id\r\n"private'+sep+'zone",7';
+  const parent=sep=>'id,branch\r\n7,"private'+sep+'zone"';
+  async function mismatch(){
+    el('run').click();
+    assert.match(el('status').textContent,/共 1 项/);
+    assert.equal(el('save').disabled,false);
+    el('save').click();
+    const body=await download.text();
+    assert.match(body,/EXACT\tUNKNOWN_REFERENCE\t2\t2\t0\t-\t-/);
+    assert.doesNotMatch(body,/private|zone|branch|scope/);
+  }
+  function clean(){
+    el('run').click();assert.match(el('status').textContent,/共 0 项/);
+    assert.equal(el('save').disabled,true);
+  }
+  for(const sep of ['\r','\r\n']){
+    await upload('A',child(sep));await upload('B',parent('\n'));
+    assert.equal(el('rawA').value,child('\n').replace(/\r\n/g,'\n'));
+    configure();await mismatch();
+    // Even a same-looking manual paste must release that side's file text.
+    edit('rawA',child('\n'));clean();
+    await upload('B',parent(sep));await mismatch();
+    edit('rawB',parent('\n'));clean();
+  }
+  await upload('A',child('\r'));await upload('B',parent('\r'));clean();
+  edit('rawA',child('\n'));await mismatch(); // B still retains its CR.
+  await upload('A','\ufeff'+child('\r'));clean();
+  await upload('A','\ufeff\ufeff'+child('\r'));
+  el('run').click();assert.match(el('status').textContent,/表头不明确/);
+  el('save').click();assert.match(await download.text(),/MISSING_CHILD_HEADER/);
+  await upload('A',Uint8Array.from([0xff]));
+  el('run').click();assert.match(el('status').textContent,/请填入/);
+  await upload('A',child('\r'));clean();
+  el('clear').click();configure();el('run').click();
+  assert.match(el('status').textContent,/请填入/);
+  await upload('A',child('\r'));await upload('B',parent('\n'));
+  el('scenario').value='3';el('example').click();
+  assert.match(el('status').textContent,/明细 5 条 · 主表 4 条 · 共 3 项/);
+  // A delayed read must not resurrect cleared content, override manual input,
+  // or erase a more recent successful load when the older operation fails.
+  function delayed(){
+    let resolve,reject;
+    const task=new Promise((ok,fail)=>{resolve=ok;reject=fail});
+    el('fileA').files=[{name:'slow.tsv',size:32,arrayBuffer:()=>task}];
+    const done=el('fileA').onchange();
+    return {
+      done,finish:()=>resolve(new TextEncoder().encode('stale').buffer),
+      fail:()=>reject(new Error('stale')),
+    };
+  }
+  const clearing=delayed();
+  el('clear').click();clearing.finish();await clearing.done;
+  assert.equal(el('rawA').value,'');assert.equal(el('run').disabled,false);
+  const editing=delayed();
+  edit('rawA','manual');editing.finish();await editing.done;
+  assert.equal(el('rawA').value,'manual');
+  const replacing=delayed();
+  await upload('A',child('\r'));replacing.fail();await replacing.done;
+  await upload('B',parent('\n'));configure();await mismatch();
+  el('clear').click();
+  console.log('PASS: file CR/CRLF, one BOM only, independent edits, read failure, clear and sample reset.');
 }
 exercise().catch(e=>{console.error(e);process.exitCode=1});
