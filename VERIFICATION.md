@@ -12,6 +12,8 @@ moon test --target js
 moon run cmd/scoped
 moon run --target js cmd/scoped
 moon build --target js --release preview
+node tools/build-demo.cjs
+node tools/check-viewer.cjs
 python3 -B tools/check_sqlite.py
 ```
 
@@ -20,6 +22,23 @@ python3 -B tools/check_sqlite.py
 Two shops may both sell SKU 7. A one-column lookup on a catalog containing (A, 7) and (B, 7) reports a duplicate and cannot tell which product a sale refers to. With the shop in the key, A and B match once each. A sale for (C, 7) has no parent. Both results are correct for their declared schemas.
 
 [The runnable example](cmd/scoped/main.mbt) adds (A, 008) and a sale for (A, 8). Only the last component is projected. The sale has no exact match, but stripping zeros on both sides would create a match. Never normalize the shop's identifier. See [the composite API and output](COMPOSITE.md).
+
+## Why zero findings can hide a wrong match
+
+Open `_build/MoonTableGuard.html`. Use CSV on both sides and enter `sku` as both ID columns. Treat shop codes `01` and `1` as different stores.
+
+| Sales (left) | Catalog (right) |
+|---|---|
+| `shop,sku` | `branch,sku` |
+| `01,007` | `01,007` |
+| `1,9` | `1,9` |
+| `01,010` | `1,010` |
+
+1. Set the scope columns to `shop` and `branch`. Expect **one** finding. Only shop `1` stocks `010`.
+2. Clear both scope columns. Expect **zero** findings. SKU alone now links the sale to the wrong shop. A clean report depends on choosing the right business key.
+3. Restore both scope columns and append `01,7` to the catalog. Expect **three** findings. The missing item remains. Removing leading zeros would merge two catalog codes and give the sale of `007` two matches instead of one.
+
+[The viewer check](tools/check-viewer.cjs) runs those steps on a simulated document. It also tries every ordering of the three sales and both catalogs with and without scope, giving 6 × (6 + 24) × 2 = 360 combinations. It checks the displayed counts and each exported diagnostic against the known row positions. For example, the extra match must point to `01,7` even when that row comes before `01,007`.
 
 ## Independent check
 

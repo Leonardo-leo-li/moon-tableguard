@@ -38,6 +38,7 @@ const context = vm.createContext({document,Blob,TextDecoder,
   setTimeout:fn=>fn(),
 });
 vm.runInContext(bodies[0][1],context,{timeout:5000});
+function edit(name,value){el(name).value=value;el(name).oninput()}
 async function exercise() {
   assert.match(el('status').textContent,/明细 5 条 · 主表 5 条 · 共 8 项/);
   assert.equal(el('rows').children.length,8);
@@ -81,7 +82,54 @@ async function exercise() {
   assert.equal(el('rawB').value,'');assert.equal(el('save').disabled,true);
   el('clear').click();assert.equal(el('rawA').value,'');
   await fileFidelity();
+  await shopScope();
   console.log('PASS: offline samples, filters, export, errors, paging, file inputs and reset.');
+}
+async function shopScope(){
+  const sales=['01,007','1,9','01,010'], stock=['01,007','1,9','1,010'];
+  const expanded=[...stock,'01,7'];
+  for(const side of ['A','B']){
+    edit('fmt'+side,'csv');edit('key'+side,'sku');
+  }
+  async function check(lines,catalog,scoped){
+    edit('rawA',['shop,sku',...lines].join('\n'));
+    edit('rawB',['branch,sku',...catalog].join('\n'));
+    edit('scopeA',scoped?'shop':'');edit('scopeB',scoped?'branch':'');
+    el('run').click();
+    // Derive record locations from the known edits, independently of the join.
+    const expected=[];
+    if(scoped)expected.push(['EXACT','UNKNOWN_REFERENCE',lines.indexOf('01,010')+2,2,0,'-','-']);
+    if(catalog.includes('01,7')){
+      const a=catalog.indexOf('01,007')+2,b=catalog.indexOf('01,7')+2;
+      expected.push(['KEY','DECIMAL_KEY_COLLISION',Math.max(a,b),2,Math.min(a,b),'-','-']);
+      expected.push(['DRIFT','NEW_AMBIGUITY',lines.indexOf('01,007')+2,2,b,1,2]);
+    }
+    assert.equal(el('status').textContent,(scoped?'范围＋编号 · ':'')+
+      '明细 3 条 · 主表 '+catalog.length+' 条 · 共 '+expected.length+' 项发现');
+    assert.equal(el('rows').children.length,expected.length);
+    assert.equal(el('save').disabled,expected.length===0);
+    if(!expected.length)return;
+    download=undefined;el('save').click();
+    const rows=(await download.text()).trimEnd().split('\n').slice(1);
+    assert.deepEqual(rows,expected.map(row=>row.join('\t')));
+  }
+  // One missing item, then a silent cross-shop match, then three findings.
+  await check(sales,stock,true);
+  await check(sales,stock,false);
+  await check(sales,expanded,true);
+  function* orders(rows){
+    if(!rows.length){yield [];return}
+    for(const [i,item] of rows.entries())
+      for(const rest of orders(rows.filter((_,j)=>j!==i)))yield [item,...rest];
+  }
+  let count=0;
+  for(const lines of orders(sales))for(const list of [stock,expanded])
+    for(const catalog of orders(list))for(const scoped of [true,false]){
+      await check(lines,catalog,scoped);count++;
+    }
+  assert.equal(count,360);
+  el('clear').click();
+  console.log('PASS: cross-shop control (1, 0, 3 findings) and 360 row order and scope combinations.');
 }
 async function fileFidelity(){
   async function upload(side,text){
@@ -90,7 +138,6 @@ async function fileFidelity(){
     file.files=[{name:'example.csv',size:bytes.length,arrayBuffer:async()=>bytes.buffer}];
     await file.onchange();
   }
-  function edit(name,value){el(name).value=value;el(name).oninput()}
   function configure(){
     edit('keyA','id');edit('keyB','id');edit('scopeA','scope');edit('scopeB','branch');
   }
