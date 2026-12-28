@@ -60,9 +60,37 @@ test "invalid reference headers do not cause cascades" {
   let both = @moon-tableguard.audit_references([["x", "x"]], "x", [], "y")
   assert_eq(both.length(), 2)
   assert_eq(both[0].code, "AMBIGUOUS_CHILD_HEADER")
+  assert_eq(both[0].column, 2)
   assert_eq(both[1].code, "MISSING_PARENT_HEADER")
+  assert_eq(both[1].column, 0)
   let empty = @moon-tableguard.audit_references([], "x", [["id"]], "id")
   assert_eq(empty[0].code, "MISSING_CHILD_HEADER")
+}
+
+///|
+test "both reference audits use each table's second key occurrence" {
+  let child = [["id", "name", "id", "id"], ["1"]]
+  let parent = [["kind", "pid", "name", "pid", "pid"], ["2"]]
+  let hits = @moon-tableguard.audit_references(child, "id", parent, "pid")
+  assert_eq(hits.length(), 2)
+  assert_eq(hits[0].code, "AMBIGUOUS_CHILD_HEADER")
+  assert_eq(hits[0].column, 3)
+  assert_eq(hits[1].code, "AMBIGUOUS_PARENT_HEADER")
+  assert_eq(hits[1].column, 4)
+  match @moon-tableguard.audit_decimal_references(child, "id", parent, "pid") {
+    Ok(_) => fail("ambiguous headers must suppress the join")
+    Err(schema) => {
+      assert_eq(schema.length(), 2)
+      for i = 0; i < 2; i = i + 1 {
+        assert_eq(hits[i].row, 1)
+        assert_eq(hits[i].related_row, 0)
+        assert_eq(schema[i].code, hits[i].code)
+        assert_eq(schema[i].column, hits[i].column)
+        assert_eq(schema[i].row, 1)
+        assert_eq(schema[i].related_row, 0)
+      }
+    }
+  }
 }
 
 ///|

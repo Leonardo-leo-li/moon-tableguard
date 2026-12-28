@@ -103,9 +103,57 @@ test "missing and ambiguous headers" {
   )
   assert_eq(issues.length(), 4)
   assert_eq(issues[0].code, "DUPLICATE_HEADER")
+  assert_eq(issues[0].column, 2)
   assert_eq(issues[1].code, "BLANK_HEADER")
+  assert_eq(issues[1].column, 3)
   assert_eq(issues[2].code, "MISSING_REQUIRED_HEADER")
+  assert_eq(issues[2].column, 0)
   assert_eq(issues[3].code, "AMBIGUOUS_KEY_HEADER")
+  assert_eq(issues[3].column, 2)
+}
+
+///|
+test "second occurrence is stable for separated and triplicated key headers" {
+  let rows = [
+    ["note", "id", "price", "id", "id"],
+    ["", "", "", "", ""],
+    ["short"],
+  ]
+  let hits = @moon-tableguard.audit_table(rows, ["id"], "id")
+  assert_eq(hits.length(), 4)
+  assert_eq(hits[0].code, "DUPLICATE_HEADER")
+  assert_eq(hits[0].column, 4)
+  assert_eq(hits[1].code, "DUPLICATE_HEADER")
+  assert_eq(hits[1].column, 5)
+  assert_eq(hits[2].code, "AMBIGUOUS_KEY_HEADER")
+  assert_eq(hits[2].column, 4)
+  assert_eq(hits[3].code, "RAGGED_RECORD")
+  assert_eq(hits[3].row, 3)
+  assert_eq(hits[3].column, 0)
+  for i = 0; i < 3; i = i + 1 {
+    assert_eq(hits[i].row, 1)
+    assert_eq(hits[i].related_row, 0)
+  }
+  let collisions = @moon-tableguard.audit_decimal_collisions(rows, "id")
+  assert_eq(collisions.length(), 1)
+  assert_eq(collisions[0].code, hits[2].code)
+  assert_eq(collisions[0].column, hits[2].column)
+}
+
+///|
+test "each absent required header has a separate location-free finding" {
+  let hits = @moon-tableguard.audit_table(
+    [["id"], ["1"]],
+    ["x", "y", "x", "id"],
+    "id",
+  )
+  assert_eq(hits.length(), 2)
+  for hit in hits {
+    assert_eq(hit.code, "MISSING_REQUIRED_HEADER")
+    assert_eq(hit.row, 1)
+    assert_eq(hit.column, 0)
+    assert_eq(hit.related_row, 0)
+  }
 }
 
 ///|
