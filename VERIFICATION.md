@@ -1,5 +1,36 @@
 # MoonTableGuard 0.2.0 verification
 
+## Interactive comparison
+
+With MoonBit and Node.js 20+, run these commands from a source checkout.
+
+```sh
+moon check
+moon build --target js --release preview
+node tools/build-demo.cjs
+node tools/site/build.cjs
+node tools/check-viewer.cjs _build/pages/viewer.html
+```
+
+Open [the comparison](https://leonardo-leo-li.github.io/moon-tableguard/) or
+`_build/pages/index.html`. The Shanghai order always requests `007` and the
+Beijing catalog entry is always `007`. Change the other catalog entry.
+
+| Shanghai entry | SKU alone | Store and SKU |
+|---|---|---|
+| `008` | Zero findings, but the order matches Beijing | Missing in Shanghai |
+| `7` | Two findings if both columns lose zeros | Missing now and falsely matched after conversion |
+| `007` | Duplicate key and ambiguous order | One valid match in Shanghai |
+
+Open either result in the full viewer and inspect both tables. Edit the
+key or scope to invalidate the old report, then rerun the check. Only a
+fixed demo preset is passed in the link. No cell content is included.
+[The site check](tools/site/check.cjs) verifies all six reports, viewer
+links, redaction and stale-result clearing. Zero findings cannot establish
+that the chosen key expresses the intended business relationship.
+
+## Core and viewer checks
+
 [Changes since 0.1.0](https://github.com/Leonardo-leo-li/moon-tableguard/compare/33ebbd7f157dd56d1c798eb9c84f64d1832eab93...main) · [MIT](LICENSE)
 
 Run these commands from the repository root. Use the MoonBit toolchain and Node.js 20 or later, plus Python 3.9 or later. No external test datasets are needed.
