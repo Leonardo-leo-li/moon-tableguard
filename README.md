@@ -1,5 +1,11 @@
 # MoonTableGuard
 
+**[立即体验 · 门店错配对照](https://leonardo-leo-li.github.io/moon-tableguard/)** · [完整 CSV / TSV 预检工具](https://leonardo-leo-li.github.io/moon-tableguard/viewer.html)
+
+一笔沪店的 `007` 订单，按货号查到京店的记录，报告仍显示 0 项发现。加上门店这一列，才看出沪店没有这个货号。将沪店的编号依次切换成 [7](https://leonardo-leo-li.github.io/moon-tableguard/#zeros) 和 [007](https://leonardo-leo-li.github.io/moon-tableguard/#fixed)，比较去零误配和两店同号。
+
+[Try the live comparison](https://leonardo-leo-li.github.io/moon-tableguard/) or [open the full viewer](https://leonardo-leo-li.github.io/moon-tableguard/viewer.html). Both run compiled MoonBit in the browser. Only synthetic examples appear in the comparison. The viewer processes files locally. [Rebuild and verify](VERIFICATION.md#interactive-comparison).
+
 [0.2.0 changes and reproducible checks](VERIFICATION.md) · [Runnable example](cmd/scoped/main.mbt) · [Expected output](cmd/scoped/expected.txt)
 
 ```sh
